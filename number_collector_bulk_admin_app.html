@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>നമ്പർ കളക്ഷൻ & അഡ്മിൻ സിസ്റ്റം</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            font-family: 'Noto Sans Malayalam', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        /* Edge-to-edge mobile app container */
+        .app-shell {
+            width: 100%;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        /* Upload Button State Animations */
+        .btn-idle {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-uploading {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+            box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.5) !important;
+            transform: scale(0.98);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+            box-shadow: 0 10px 25px -5px rgba(22, 163, 74, 0.5) !important;
+            transform: scale(1.01);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .animate-pulse-fast {
+            animation: pulse-ring 0.8s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+    <!-- Main Edge-to-Edge Container -->
+    <div id="app" class="app-shell w-full max-w-2xl mx-auto shadow-none sm:shadow-xl">
+        
+        <!-- Top Header Bar (Edge-to-Edge) -->
+        <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between shadow-md">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg shadow-inner">
+                    📱
+                </div>
+                <div>
+                    <h1 class="text-base font-bold leading-tight tracking-tight">നമ്പർ കളക്ഷൻ പോർട്ടൽ</h1>
+                    <p id="header-subtitle" class="text-[11px] text-slate-300 font-medium">തത്സമയ ഡാറ്റാ സിസ്റ്റം</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Connection Status Indicator -->
+                <span id="db-status" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-amber-300">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                    കണക്ട് ചെയ്യുന്നു...
+                </span>
+
+                <!-- Settings / Admin Gear Button -->
+                <button id="open-admin-btn" onclick="openAdminGate()" aria-label="Admin Settings"
+                    class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition flex items-center gap-1.5 border border-slate-700">
+                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span class="text-xs font-semibold hidden sm:inline">അഡ്മിൻ</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Custom Toast Notification Banner -->
+        <div id="toast-container" class="fixed top-16 left-0 right-0 z-50 flex justify-center px-3 pointer-events-none"></div>
+
+        <!-- ================= VIEW 1: STUDENT LOGIN SCREEN ================= -->
+        <main id="view-login" class="flex-1 flex flex-col justify-between p-4 sm:p-6 bg-gradient-to-b from-slate-50 to-white">
+            <div class="my-auto py-4">
+                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-6">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-700">സ്റ്റുഡന്റ് ലോഗിൻ (Student Login)</span>
+                        <span id="registered-slots-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-600 text-white">0 / 10 പേർ</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        നിങ്ങളുടെ പേരും ഫോൺ നമ്പറും നൽകി പ്രവേശിക്കുക. (മൊത്തം 10 കുട്ടികൾക്ക് രജിസ്റ്റർ ചെയ്യാം).
+                    </p>
+                </div>
+
+                <form id="login-form" onsubmit="handleStudentLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">കുട്ടിയുടെ പേര് (Name)</label>
+                        <input type="text" id="login-name" required placeholder="ഉദാ: അരുൺ കുമാർ"
+                            class="w-full px-4 py-3.5 text-base rounded-2xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none bg-white font-medium transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">ഫോൺ നമ്പർ (Phone Number)</label>
+                        <input type="tel" id="login-phone" required placeholder="ഉദാ: 9876543210" maxlength="15"
+                            class="w-full px-4 py-3.5 text-base rounded-2xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none bg-white font-medium transition">
+                    </div>
+
+                    <button type="submit" id="login-submit-btn"
+                        class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-blue-600/30 transition flex items-center justify-center gap-2 mt-2">
+                        <span>പ്രവേശിക്കുക (Enter Dashboard)</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </form>
+
+                <!-- Quick Select Registered Students (for easy re-login on shared/mobile devices) -->
+                <div id="existing-students-section" class="mt-8 hidden">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                        <span class="text-xs font-bold text-slate-400 uppercase">രജിസ്റ്റർ ചെയ്തവർ (Quick Login)</span>
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                    </div>
+                    <div id="quick-login-list" class="grid grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+
+            <footer class="text-center pt-4 pb-2 text-xs text-slate-400">
+                അഡ്മിൻ പേജിലേക്ക് പോകാൻ മുകളിലുള്ള ⚙️ സെറ്റിംഗ്സ് ഐക്കൺ അമർത്തുക
+            </footer>
+        </main>
+
+        <!-- ================= VIEW 2: STUDENT DASHBOARD ================= -->
+        <main id="view-dashboard" class="hidden flex-1 flex flex-col bg-slate-50">
+            <!-- Student Profile Strip -->
+            <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="student-avatar" class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white font-bold flex items-center justify-center text-base shadow">
+                        A
+                    </div>
+                    <div>
+                        <h2 id="student-display-name" class="text-base font-extrabold text-slate-800 leading-tight">പേര്</h2>
+                        <p id="student-display-phone" class="text-xs font-medium text-slate-500">ഫോൺ നമ്പർ</p>
+                    </div>
+                </div>
+                <button onclick="logoutStudent()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs font-bold border border-slate-200 transition">
+                    പുറത്തുകടക്കുക
+                </button>
+            </div>
+
+            <div class="p-3.5 sm:p-5 space-y-4 flex-1">
+                <!-- Total Counter Card (Starts at 0) -->
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 rounded-3xl p-5 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-blue-500/20 blur-xl"></div>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-blue-300 uppercase tracking-wider">ആകെ അപ്‌ലോഡ് ചെയ്ത നമ്പറുകൾ</p>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="student-total-count" class="text-4xl sm:text-5xl font-extrabold tracking-tight">0</span>
+                                <span class="text-sm font-medium text-slate-300">എണ്ണം</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-emerald-300 border border-white/10">
+                                ഇന്നത്തെ എണ്ണം: <strong id="student-today-count" class="text-white">0</strong>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paste Box & Upload Section -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="numbers-paste-box" class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <span>📋 നമ്പറുകൾ ഇവിടെ പേസ്റ്റ് ചെയ്യുക</span>
+                        </label>
+                        <button type="button" onclick="pasteFromClipboard()" class="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition">
+                            പേസ്റ്റ് (Paste)
+                        </button>
+                    </div>
+
+                    <div class="relative">
+                        <textarea id="numbers-paste-box" rows="6" oninput="handleInputParse()"
+                            placeholder="ഇവിടെ വിരൽ അമർത്തിപ്പിടിച്ച് (Long Press) നമ്പറുകൾ പേസ്റ്റ് ചെയ്യുക...&#10;&#10;ഉദാഹരണം:&#10;9876543210&#10;9123456789&#10;8899776655"
+                            class="w-full p-4 text-base rounded-2xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50/70 font-mono leading-relaxed resize-none transition"></textarea>
+                        
+                        <!-- Live Counter Pill inside box -->
+                        <div class="mt-2 flex items-center justify-between text-xs">
+                            <span id="detected-count-badge" class="font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">
+                                കണ്ടെത്തിയ നമ്പറുകൾ: <strong class="text-blue-600">0</strong>
+                            </span>
+                            <button type="button" onclick="clearPasteBox()" class="text-slate-400 hover:text-red-500 font-semibold px-2 py-1">
+                                ക്ലിയർ (Clear)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Color-Changing Upload Button (Blue -> Red on Click -> Green on Success) -->
+                    <button id="upload-action-btn" type="button" onclick="uploadNumbers()"
+                        class="btn-idle w-full py-4 px-5 rounded-2xl text-white font-extrabold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5 select-none">
+                        <span id="upload-btn-icon" class="text-xl">⬆️</span>
+                        <span id="upload-btn-text">അപ്‌ലോഡ് ചെയ്യുക (Upload)</span>
+                    </button>
+
+                    <!-- Status Banner under button -->
+                    <div id="upload-feedback-banner" class="hidden rounded-2xl p-3 text-center text-sm font-bold transition-all"></div>
+                </div>
+
+                <!-- Day-wise Upload History (ഓരോ ദിവസത്തെയും കണക്ക്) -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-slate-800">📅 ഓരോ ദിവസത്തെയും കണക്ക് (Daily Report)</h3>
+                        <span class="text-[11px] font-semibold text-slate-400">തീയതി തിരിച്ച്</span>
+                    </div>
+                    <div id="student-daily-list" class="space-y-2">
+                        <div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-2xl">
+                            ഇതുവരെ നമ്പറുകൾ ഒന്നും അപ്‌ലോഡ് ചെയ്തിട്ടില്ല (0)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= VIEW 3: ADMIN PANEL (അഡ്മിൻ പേജ്) ================= -->
+        <main id="view-admin" class="hidden flex-1 flex flex-col bg-slate-50">
+            <!-- Admin Top Banner -->
+            <div class="bg-slate-900 text-white px-4 pb-5 pt-2 rounded-b-3xl shadow-md">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">അഡ്മിൻ കൺട്രോൾ പാനൽ</span>
+                        <h2 class="text-lg font-extrabold">എല്ലാ കുട്ടികളുടെയും റിപ്പോർട്ട്</h2>
+                    </div>
+                    <button onclick="exitAdminView()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 transition">
+                        ← തിരികെ പോകുക
+                    </button>
+                </div>
+
+                <!-- Grand Total & Bulk Copy System Card -->
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-4 shadow-inner border border-blue-400/30">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <p class="text-xs font-semibold text-blue-100">ആകെ ശേഖരിച്ച നമ്പറുകൾ (Grand Total)</p>
+                            <div class="flex items-baseline gap-2">
+                                <span id="admin-grand-total" class="text-3xl sm:text-4xl font-black text-white">0</span>
+                                <span class="text-xs text-blue-200 font-medium">നമ്പറുകൾ</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span id="admin-unique-badge" class="inline-block bg-black/25 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                                യൂണിക്: 0
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- BULK COPY SYSTEM BUTTON -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onclick="bulkCopyAllNumbers(false)"
+                            class="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-blue-50 active:scale-[0.98] text-blue-900 font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition">
+                            <span>📋 ബൾക്ക് കോപ്പി സിസ്റ്റം (എല്ലാം)</span>
+                        </button>
+                        <button onclick="bulkCopyAllNumbers(true)"
+                            class="w-full py-3 px-4 rounded-xl bg-blue-950/60 hover:bg-blue-950/80 active:scale-[0.98] text-white font-bold text-xs border border-blue-300/30 flex items-center justify-center gap-1.5 transition">
+                            <span>✨ ഡ്യൂപ്ലിക്കേറ്റ് ഒഴിവാക്കി കോപ്പി</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students List & Individual Numbers -->
+            <div class="p-3.5 sm:p-5 space-y-3 flex-1">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-800">👥 കുട്ടികളുടെ ലിസ്റ്റ് (<span id="admin-student-count">0</span>/10)</h3>
+                    <button onclick="downloadAllAsTxt()" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl hover:bg-emerald-100 transition">
+                        ⬇️ TXT ഡൗൺലോഡ്
+                    </button>
+                </div>
+
+                <div id="admin-students-container" class="space-y-3">
+                    <div class="text-center py-8 text-sm text-slate-400">ഡാറ്റ ലോഡ് ചെയ്യുന്നു...</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= ADMIN PIN MODAL ================= -->
+        <div id="admin-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-slate-100">
+                <div class="text-center mb-4">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-2xl mx-auto mb-2 shadow">
+                        🔐
+                    </div>
+                    <h3 class="text-lg font-extrabold text-slate-900">അഡ്മിൻ ലോഗിൻ</h3>
+                    <p class="text-xs text-slate-500 mt-1">അഡ്മിൻ പേജിലേക്ക് പ്രവേശിക്കാൻ PIN നൽകുക (Default PIN: <strong>1234</strong>)</p>
+                </div>
+
+                <form onsubmit="verifyAdminPin(event)" class="space-y-4">
+                    <input type="password" id="admin-pin-input" inputmode="numeric" maxlength="6" placeholder="PIN നൽകുക (1234)" required
+                        class="w-full text-center tracking-widest text-2xl font-bold py-3 rounded-2xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none">
+                    
+                    <p id="admin-pin-error" class="hidden text-center text-xs font-bold text-red-600">തെറ്റായ PIN ആണ്! വീണ്ടും ശ്രമിക്കുക.</p>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="closeAdminGate()"
+                            class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                            റദ്ദാക്കുക
+                        </button>
+                        <button type="submit"
+                            class="py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition">
+                            പ്രവേശിക്കുക
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ================= VIEW NUMBERS MODAL (FOR ADMIN) ================= -->
+        <div id="student-numbers-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[85dvh] flex flex-col shadow-2xl">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 id="modal-student-title" class="text-base font-extrabold text-slate-900">കുട്ടിയുടെ നമ്പറുകൾ</h3>
+                        <p id="modal-student-subtitle" class="text-xs text-slate-500">ആകെ: 0 നമ്പറുകൾ</p>
+                    </div>
+                    <button onclick="closeStudentNumbersModal()" class="p-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">
+                        ✕ അടയ്ക്കുക
+                    </button>
+                </div>
+                <div class="p-4 overflow-y-auto flex-1 bg-slate-50">
+                    <textarea id="modal-numbers-textarea" readonly rows="10"
+                        class="w-full p-3 rounded-2xl border border-slate-200 bg-white font-mono text-sm text-slate-800 focus:outline-none"></textarea>
+                </div>
+                <div class="p-4 border-t border-slate-100 bg-white flex gap-2">
+                    <button onclick="copyModalNumbers()" class="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">
+                        📋 ഈ കുട്ടിയുടെ നമ്പറുകൾ കോപ്പി ചെയ്യുക
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Environment & Firebase Config
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'number-collector-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db, currentUser = null;
+        let allStudents = {};      // { studentId: { id, name, phone, createdAt } }
+        let allUploads = [];       // Array of { id, studentId, studentName, studentPhone, numbers: [], count, dateStr, timestamp }
+        let activeStudent = null;  // Currently logged in student object
+        let isAdminOpen = false;
+        const ADMIN_PIN = "1234";
+        const MAX_STUDENTS = 10;
+
+        // UI Helpers
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-red-600 text-white border-red-500',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold flex items-center gap-2 transition-all transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
+        // Initialize Firebase & Real-time Listeners
+        async function initApp() {
+            try {
+                if (!firebaseConfig) {
+                    updateDbStatus(false, "ഓഫ്‌ലൈൻ മോഡ്");
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                updateDbStatus(true, "Firebase കണക്റ്റഡ്");
+                startRealtimeSync();
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                updateDbStatus(false, "കണക്ഷൻ പിശക്");
+                showToast("ഡാറ്റാബേസ് കണക്ഷനിൽ പിശക് സംഭവിച്ചു", "error");
+            }
+        }
+
+        function updateDbStatus(connected, text) {
+            const el = document.getElementById('db-status');
+            if (connected) {
+                el.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/50";
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>${text}`;
+            } else {
+                el.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-950/80 text-red-300 border border-red-700/50";
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400"></span>${text}`;
+            }
+        }
+
+        function startRealtimeSync() {
+            if (!currentUser || !db) return;
+
+            // Listen to registered students (max 10)
+            const studentsRef = collection(db, 'artifacts', appId, 'public', 'data', 'students');
+            onSnapshot(studentsRef, (snapshot) => {
+                allStudents = {};
+                snapshot.forEach(docSnap => {
+                    allStudents[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
+                });
+                renderLoginSlots();
+                if (activeStudent && allStudents[activeStudent.id]) {
+                    activeStudent = allStudents[activeStudent.id];
+                    renderStudentDashboard();
+                }
+                if (isAdminOpen) renderAdminDashboard();
+            }, (err) => {
+                console.error("Students sync error:", err);
+            });
+
+            // Listen to all uploads
+            const uploadsRef = collection(db, 'artifacts', appId, 'public', 'data', 'uploads');
+            onSnapshot(uploadsRef, (snapshot) => {
+                allUploads = [];
+                snapshot.forEach(docSnap => {
+                    allUploads.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Sort newest first in JS memory
+                allUploads.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                if (activeStudent) renderStudentDashboard();
+                if (isAdminOpen) renderAdminDashboard();
+            }, (err) => {
+                console.error("Uploads sync error:", err);
+            });
+        }
+
+        // Format today's date in YYYY-MM-DD and readable Malayalam/English format
+        function getTodayDateInfo() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const key = `${yyyy}-${mm}-${dd}`;
+            const display = `${dd}/${mm}/${yyyy}`;
+            return { key, display };
+        }
+
+        // Clean phone number for student ID
+        function normalizePhoneId(phone) {
+            return phone.replace(/\D/g, '').slice(-10) || phone.trim().toLowerCase();
+        }
+
+        // Render available slots & quick login buttons on Login Screen
+        function renderLoginSlots() {
+            const studentList = Object.values(allStudents).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            const count = studentList.length;
+            document.getElementById('registered-slots-badge').textContent = `${count} / ${MAX_STUDENTS} പേർ`;
+
+            const section = document.getElementById('existing-students-section');
+            const listContainer = document.getElementById('quick-login-list');
+
+            if (count > 0) {
+                section.classList.remove('hidden');
+                listContainer.innerHTML = studentList.map(st => `
+                    <button type="button" onclick="quickLogin('${st.id}')"
+                        class="p-3 rounded-2xl bg-white border border-slate-200 hover:border-blue-500 active:scale-95 text-left shadow-sm transition flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
+                            ${st.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div class="overflow-hidden">
+                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(st.name)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(st.phone)}</div>
+                        </div>
+                    </button>
+                `).join('');
+            } else {
+                section.classList.add('hidden');
+            }
+        }
+
+        // Handle Student Login / Registration
+        window.handleStudentLogin = async function(e) {
+            e.preventDefault();
+            if (!currentUser || !db) {
+                showToast("ഡാറ്റാബേസ് കണക്റ്റ് ആകുന്നതേയുള്ളൂ, അല്പം കാത്തിരിക്കുക.", "error");
+                return;
+            }
+
+            const nameInput = document.getElementById('login-name').value.trim();
+            const phoneInput = document.getElementById('login-phone').value.trim();
+
+            if (!nameInput || !phoneInput) {
+                showToast("പേരും ഫോൺ നമ്പറും നിർബന്ധമാണ്!", "error");
+                return;
+            }
+
+            const studentId = normalizePhoneId(phoneInput);
+            const existingStudent = allStudents[studentId];
+            const totalRegistered = Object.keys(allStudents).length;
+
+            if (!existingStudent && totalRegistered >= MAX_STUDENTS) {
+                showToast(`ക്ഷമിക്കണം! പരമാവധി ${MAX_STUDENTS} കുട്ടികൾക്ക് മാത്രമേ രജിസ്റ്റർ ചെയ്യാൻ സാധിക്കൂ.`, "error");
+                return;
+            }
+
+            const btn = document.getElementById('login-submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<span>പ്രവേശിക്കുന്നു...</span>`;
+
+            try {
+                const studentData = {
+                    name: nameInput,
+                    phone: phoneInput,
+                    createdAt: existingStudent ? existingStudent.createdAt : Date.now(),
+                    lastActive: Date.now()
+                };
+
+                const studentDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', studentId);
+                await setDoc(studentDocRef, studentData, { merge: true });
+
+                activeStudent = { id: studentId, ...studentData };
+                switchView('dashboard');
+                renderStudentDashboard();
+                showToast(`സ്വാഗതം, ${nameInput}!`, "success");
+            } catch (err) {
+                console.error("Login error:", err);
+                showToast("ലോഗിൻ ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>പ്രവേശിക്കുക (Enter Dashboard)</span>`;
+            }
+        };
+
+        window.quickLogin = function(studentId) {
+            const st = allStudents[studentId];
+            if (!st) return;
+            activeStudent = st;
+            switchView('dashboard');
+            renderStudentDashboard();
+            showToast(`സ്വാഗതം, ${st.name}!`, "success");
+        };
+
+        window.logoutStudent = function() {
+            activeStudent = null;
+            document.getElementById('login-name').value = '';
+            document.getElementById('login-phone').value = '';
+            clearPasteBox();
+            switchView('login');
+        };
+
+        function switchView(viewName) {
+            isAdminOpen = (viewName === 'admin');
+            document.getElementById('view-login').classList.toggle('hidden', viewName !== 'login');
+            document.getElementById('view-dashboard').classList.toggle('hidden', viewName !== 'dashboard');
+            document.getElementById('view-admin').classList.toggle('hidden', viewName !== 'admin');
+        }
+
+        // Parse pasted text into clean phone numbers array
+        function extractPhoneNumbers(rawText) {
+            if (!rawText) return [];
+            // Split by newlines, commas, semicolons, tabs, or spaces
+            const tokens = rawText.split(/[\n,;\t\s]+/);
+            const validNumbers = [];
+            for (let token of tokens) {
+                // Keep digits and leading +
+                const cleaned = token.replace(/[^\d+]/g, '');
+                const digitsOnly = cleaned.replace(/\D/g, '');
+                // Consider valid if it has at least 7 digits (standard phone numbers are 10-12 digits)
+                if (digitsOnly.length >= 7 && digitsOnly.length <= 15) {
+                    validNumbers.push(cleaned);
+                }
+            }
+            return validNumbers;
+        }
+
+        window.handleInputParse = function() {
+            const text = document.getElementById('numbers-paste-box').value;
+            const parsed = extractPhoneNumbers(text);
+            document.getElementById('detected-count-badge').innerHTML =
+                `കണ്ടെത്തിയ നമ്പറുകൾ: <strong class="text-blue-600 text-sm">${parsed.length}</strong>`;
+        };
+
+        window.clearPasteBox = function() {
+            document.getElementById('numbers-paste-box').value = '';
+            handleInputParse();
+            const banner = document.getElementById('upload-feedback-banner');
+            banner.classList.add('hidden');
+        };
+
+        window.pasteFromClipboard = async function() {
+            const textarea = document.getElementById('numbers-paste-box');
+            textarea.focus();
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const clipText = await navigator.clipboard.readText();
+                    if (clipText) {
+                        textarea.value = textarea.value ? textarea.value + '\n' + clipText : clipText;
+                        handleInputParse();
+                        showToast("നമ്പറുകൾ പേസ്റ്റ് ചെയ്തു!", "success");
+                        return;
+                    }
+                }
+            } catch (e) {
+                // Clipboard read permission may be blocked in iframe; guide user to long-press paste
+            }
+            showToast("ബോക്സിൽ വിരൽ അമർത്തിപ്പിടിച്ച് 'Paste' തിരഞ്ഞെടുക്കുക", "info");
+        };
+
+        // UPLOAD NUMBERS WITH RED -> GREEN COLOR FEEDBACK
+        window.uploadNumbers = async function() {
+            if (!activeStudent || !currentUser || !db) {
+                showToast("ദയവായി ആദ്യം ലോഗിൻ ചെയ്യുക.", "error");
+                return;
+            }
+
+            const textarea = document.getElementById('numbers-paste-box');
+            const parsedNumbers = extractPhoneNumbers(textarea.value);
+
+            if (parsedNumbers.length === 0) {
+                showToast("അപ്‌ലോഡ് ചെയ്യാൻ സാധുവായ നമ്പറുകൾ ഒന്നും കണ്ടെത്തിയില്ല!", "error");
+                textarea.focus();
+                return;
+            }
+
+            const btn = document.getElementById('upload-action-btn');
+            const btnIcon = document.getElementById('upload-btn-icon');
+            const btnText = document.getElementById('upload-btn-text');
+            const banner = document.getElementById('upload-feedback-banner');
+
+            // STEP 1: TURN RED IMMEDIATELY ON CLICK
+            btn.disabled = true;
+            btn.className = "btn-uploading animate-pulse-fast w-full py-4 px-5 rounded-2xl text-white font-extrabold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5 select-none";
+            btnIcon.textContent = "⏳";
+            btnText.textContent = `അപ്‌ലോഡ് ചെയ്യുന്നു... (${parsedNumbers.length} എണ്ണം)`;
+
+            banner.className = "rounded-2xl p-3 text-center text-sm font-bold bg-red-50 text-red-700 border border-red-200 block";
+            banner.textContent = "🔴 ഡാറ്റ അപ്‌ലോഡ് ചെയ്യുന്നു, ദയവായി കാത്തിരിക്കുക...";
+
+            try {
+                const dateInfo = getTodayDateInfo();
+                const uploadsCol = collection(db, 'artifacts', appId, 'public', 'data', 'uploads');
+
+                // Save batch to Firestore
+                await addDoc(uploadsCol, {
+                    studentId: activeStudent.id,
+                    studentName: activeStudent.name,
+                    studentPhone: activeStudent.phone,
+                    numbers: parsedNumbers,
+                    count: parsedNumbers.length,
+                    dateKey: dateInfo.key,
+                    dateDisplay: dateInfo.display,
+                    timestamp: Date.now()
+                });
+
+                // Brief visual pause so the Red -> Green transition is clearly visible and satisfying
+                await new Promise(resolve => setTimeout(resolve, 450));
+
+                // STEP 2: TURN GREEN ON SUCCESS
+                btn.className = "btn-success w-full py-4 px-5 rounded-2xl text-white font-extrabold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5 select-none";
+                btnIcon.textContent = "✅";
+                btnText.textContent = `സക്സസ്ഫുൾ! (${parsedNumbers.length} നമ്പറുകൾ സേവ് ചെയ്തു)`;
+
+                banner.className = "rounded-2xl p-3 text-center text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 block";
+                banner.textContent = `🟢 വിജയകരമായി അപ്‌ലോഡ് ചെയ്തു! (${parsedNumbers.length} നമ്പറുകൾ ചേർത്തു)`;
+
+                // Clear textarea after successful upload
+                textarea.value = '';
+                handleInputParse();
+                showToast(`${parsedNumbers.length} നമ്പറുകൾ വിജയകരമായി അപ്‌ലോഡ് ചെയ്തു!`, "success");
+
+                // Reset button back to idle blue after 2.5 seconds
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.className = "btn-idle w-full py-4 px-5 rounded-2xl text-white font-extrabold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5 select-none";
+                    btnIcon.textContent = "⬆️";
+                    btnText.textContent = "അപ്‌ലോഡ് ചെയ്യുക (Upload)";
+                }, 2500);
+
+            } catch (err) {
+                console.error("Upload failed:", err);
+                btn.disabled = false;
+                btn.className = "btn-idle w-full py-4 px-5 rounded-2xl text-white font-extrabold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5 select-none";
+                btnIcon.textContent = "⚠️";
+                btnText.textContent = "വീണ്ടും ശ്രമിക്കുക (Retry)";
+                banner.className = "rounded-2xl p-3 text-center text-sm font-bold bg-red-50 text-red-700 border border-red-200 block";
+                banner.textContent = "❌ അപ്‌ലോഡ് പരാജയപ്പെട്ടു. ഇന്റർനെറ്റ് പരിശോധിക്കുക.";
+                showToast("അപ്‌ലോഡ് പരാജയപ്പെട്ടു!", "error");
+            }
+        };
+
+        // Render Student's Personal Dashboard (Starts at 0, shows day-wise breakdown)
+        function renderStudentDashboard() {
+            if (!activeStudent) return;
+
+            document.getElementById('student-avatar').textContent = activeStudent.name.charAt(0).toUpperCase();
+            document.getElementById('student-display-name').textContent = activeStudent.name;
+            document.getElementById('student-display-phone').textContent = activeStudent.phone;
+
+            // Filter uploads for this student
+            const myUploads = allUploads.filter(u => u.studentId === activeStudent.id);
+            const todayKey = getTodayDateInfo().key;
+
+            let totalCount = 0;
+            let todayCount = 0;
+            const dailyMap = {}; // { dateKey: { dateDisplay, count, batches } }
+
+            myUploads.forEach(item => {
+                const c = Number(item.count) || (item.numbers ? item.numbers.length : 0);
+                totalCount += c;
+                if (item.dateKey === todayKey) {
+                    todayCount += c;
+                }
+                if (!dailyMap[item.dateKey]) {
+                    dailyMap[item.dateKey] = {
+                        dateKey: item.dateKey,
+                        dateDisplay: item.dateDisplay || item.dateKey,
+                        count: 0,
+                        batches: 0
+                    };
+                }
+                dailyMap[item.dateKey].count += c;
+                dailyMap[item.dateKey].batches += 1;
+            });
+
+            // Update counters (starts at 0 when no uploads)
+            document.getElementById('student-total-count').textContent = totalCount.toLocaleString();
+            document.getElementById('student-today-count').textContent = todayCount.toLocaleString();
+
+            // Render Day-wise Breakdown Cards
+            const dailyListEl = document.getElementById('student-daily-list');
+            const sortedDays = Object.values(dailyMap).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+
+            if (sortedDays.length === 0) {
+                dailyListEl.innerHTML = `
+                    <div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        ഇതുവരെ നമ്പറുകൾ ഒന്നും അപ്‌ലോഡ് ചെയ്തിട്ടില്ല (0)
+                    </div>
+                `;
+            } else {
+                dailyListEl.innerHTML = sortedDays.map(day => {
+                    const isToday = day.dateKey === todayKey;
+                    return `
+                        <div class="flex items-center justify-between p-3.5 rounded-2xl ${isToday ? 'bg-blue-50/70 border border-blue-200' : 'bg-slate-50 border border-slate-100'}">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl ${isToday ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 border border-slate-200'} flex items-center justify-center font-bold text-xs shadow-sm">
+                                    📅
+                                </div>
+                                <div>
+                                    <div class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                                        <span>${escapeHtml(day.dateDisplay)}</span>
+                                        ${isToday ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-600 text-white font-bold">ഇന്ന്</span>' : ''}
+                                    </div>
+                                    <div class="text-[11px] text-slate-500">${day.batches} തവണ അപ്‌ലോഡ് ചെയ്തു</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-lg font-extrabold text-slate-900">${day.count.toLocaleString()}</span>
+                                <span class="block text-[10px] font-semibold text-slate-400">നമ്പറുകൾ</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ================= ADMIN GATE & PANEL LOGIC =================
+        window.openAdminGate = function() {
+            if (isAdminOpen) return;
+            document.getElementById('admin-pin-input').value = '';
+            document.getElementById('admin-pin-error').classList.add('hidden');
+            document.getElementById('admin-pin-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+        };
+
+        window.closeAdminGate = function() {
+            document.getElementById('admin-pin-modal').classList.add('hidden');
+        };
+
+        window.verifyAdminPin = function(e) {
+            e.preventDefault();
+            const enteredPin = document.getElementById('admin-pin-input').value.trim();
+            if (enteredPin === ADMIN_PIN) {
+                closeAdminGate();
+                switchView('admin');
+                renderAdminDashboard();
+            } else {
+                document.getElementById('admin-pin-error').classList.remove('hidden');
+            }
+        };
+
+        window.exitAdminView = function() {
+            if (activeStudent) {
+                switchView('dashboard');
+                renderStudentDashboard();
+            } else {
+                switchView('login');
+            }
+        };
+
+        // Gather all collected numbers across all students
+        function getAllCollectedNumbers() {
+            const numbers = [];
+            allUploads.forEach(u => {
+                if (Array.isArray(u.numbers)) {
+                    numbers.push(...u.numbers);
+                }
+            });
+            return numbers;
+        }
+
+        // Render Admin Dashboard
+        function renderAdminDashboard() {
+            const allNums = getAllCollectedNumbers();
+            const uniqueNums = Array.from(new Set(allNums));
+
+            document.getElementById('admin-grand-total').textContent = allNums.length.toLocaleString();
+            document.getElementById('admin-unique-badge').textContent = `യൂണിക്: ${uniqueNums.length.toLocaleString()}`;
+
+            const studentsArr = Object.values(allStudents).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            document.getElementById('admin-student-count').textContent = studentsArr.length;
+
+            const container = document.getElementById('admin-students-container');
+            if (studentsArr.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-slate-200 text-slate-400 text-sm">
+                        ഇതുവരെ കുട്ടികൾ ആരും രജിസ്റ്റർ ചെയ്തിട്ടില്ല.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = studentsArr.map((st, idx) => {
+                const stUploads = allUploads.filter(u => u.studentId === st.id);
+                const stNumbers = [];
+                const dailyBreakdown = {};
+
+                stUploads.forEach(u => {
+                    if (Array.isArray(u.numbers)) stNumbers.push(...u.numbers);
+                    const d = u.dateDisplay || u.dateKey || 'Unknown';
+                    dailyBreakdown[d] = (dailyBreakdown[d] || 0) + (Number(u.count) || u.numbers.length);
+                });
+
+                const dailyChips = Object.entries(dailyBreakdown).map(([date, cnt]) =>
+                    `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                        ${escapeHtml(date)}: <strong class="text-slate-900">${cnt}</strong>
+                    </span>`
+                ).join(' ');
+
+                return `
+                    <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/90 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white font-extrabold flex items-center justify-center text-sm">
+                                    #${idx + 1}
+                                </div>
+                                <div>
+                                    <h4 class="text-base font-extrabold text-slate-900">${escapeHtml(st.name)}</h4>
+                                    <p class="text-xs font-medium text-slate-500">${escapeHtml(st.phone)}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-2xl font-black text-blue-600">${stNumbers.length.toLocaleString()}</span>
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase">നമ്പറുകൾ</span>
+                            </div>
+                        </div>
+
+                        ${dailyChips ? `<div class="flex flex-wrap gap-1.5 pt-1">${dailyChips}</div>` : ''}
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button onclick="openStudentNumbersModal('${st.id}')"
+                                class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                                <span>👁️ നമ്പറുകൾ കാണുക</span>
+                            </button>
+                            <button onclick="copySingleStudentNumbers('${st.id}')"
+                                class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs border border-blue-200 transition flex items-center justify-center gap-1.5">
+                                <span>📋 കോപ്പി ചെയ്യുക</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Reliable Clipboard Copy Helper (Works in iFrames & Mobile Browsers)
+        function copyTextToClipboard(text) {
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            tempArea.style.position = 'fixed';
+            tempArea.style.left = '-9999px';
+            tempArea.style.top = '0';
+            document.body.appendChild(tempArea);
+            tempArea.focus();
+            tempArea.select();
+            let success = false;
+            try {
+                success = document.execCommand('copy');
+            } catch (err) {
+                console.error('Copy failed:', err);
+            }
+            document.body.removeChild(tempArea);
+            return success;
+        }
+
+        // BULK COPY SYSTEM (Copies all 3000+ numbers in 1 click)
+        window.bulkCopyAllNumbers = function(uniqueOnly = false) {
+            let numbers = getAllCollectedNumbers();
+            if (uniqueOnly) {
+                numbers = Array.from(new Set(numbers));
+            }
+            if (numbers.length === 0) {
+                showToast("കോപ്പി ചെയ്യാൻ നമ്പറുകൾ ഒന്നും ലഭ്യമല്ല!", "error");
+                return;
+            }
+            const joinedText = numbers.join('\n');
+            const copied = copyTextToClipboard(joinedText);
+            if (copied) {
+                showToast(`✅ ${numbers.length.toLocaleString()} നമ്പറുകൾ ബൾക്ക് കോപ്പി ചെയ്തു!`, "success");
+            } else {
+                showToast("കോപ്പി ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.", "error");
+            }
+        };
+
+        window.copySingleStudentNumbers = function(studentId) {
+            const st = allStudents[studentId];
+            if (!st) return;
+            const nums = [];
+            allUploads.filter(u => u.studentId === studentId).forEach(u => {
+                if (Array.isArray(u.numbers)) nums.push(...u.numbers);
+            });
+            if (nums.length === 0) {
+                showToast(`${st.name} ഇതുവരെ നമ്പറുകൾ അപ്‌ലോഡ് ചെയ്തിട്ടില്ല.`, "error");
+                return;
+            }
+            if (copyTextToClipboard(nums.join('\n'))) {
+                showToast(`${st.name}-ന്റെ ${nums.length} നമ്പറുകൾ കോപ്പി ചെയ്തു!`, "success");
+            }
+        };
+
+        window.openStudentNumbersModal = function(studentId) {
+            const st = allStudents[studentId];
+            if (!st) return;
+            const nums = [];
+            allUploads.filter(u => u.studentId === studentId).forEach(u => {
+                if (Array.isArray(u.numbers)) nums.push(...u.numbers);
+            });
+            document.getElementById('modal-student-title').textContent = `${st.name} (${st.phone})`;
+            document.getElementById('modal-student-subtitle').textContent = `ആകെ അപ്‌ലോഡ് ചെയ്തത്: ${nums.length} നമ്പറുകൾ`;
+            document.getElementById('modal-numbers-textarea').value = nums.length > 0 ? nums.join('\n') : 'നമ്പറുകൾ ഒന്നും ലഭ്യമല്ല.';
+            document.getElementById('student-numbers-modal').classList.remove('hidden');
+        };
+
+        window.closeStudentNumbersModal = function() {
+            document.getElementById('student-numbers-modal').classList.add('hidden');
+        };
+
+        window.copyModalNumbers = function() {
+            const text = document.getElementById('modal-numbers-textarea').value;
+            if (!text || text === 'നമ്പറുകൾ ഒന്നും ലഭ്യമല്ല.') return;
+            if (copyTextToClipboard(text)) {
+                showToast("നമ്പറുകൾ ക്ലിപ്പ്ബോർഡിലേക്ക് കോപ്പി ചെയ്തു!", "success");
+            }
+        };
+
+        window.downloadAllAsTxt = function() {
+            const numbers = getAllCollectedNumbers();
+            if (numbers.length === 0) {
+                showToast("ഡൗൺലോഡ് ചെയ്യാൻ നമ്പറുകൾ ഇല്ല!", "error");
+                return;
+            }
+            const blob = new Blob([numbers.join('\n')], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `collected_numbers_${getTodayDateInfo().key}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`${numbers.length} നമ്പറുകൾ ഫയലായി ഡൗൺലോഡ് ചെയ്തു!`, "success");
+        };
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Start Application on Load
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
